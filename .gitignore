@@ -1,0 +1,24 @@
+# Python environment
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+env/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# LogAno runtime files
+.env
+data/raw/
+data/model/
+
+# IDE/System files
+.idea/
+.vscode/
+.DS_Store
+
+# LogAno process files
+server.pid
+server.log

@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="refresh" content="30">
+    <title>LogAno Anomaly Dashboard</title>
+    <!-- Premium Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-color: #0b0f19;
+            --card-bg: rgba(17, 24, 39, 0.7);
+            --card-border: rgba(255, 255, 255, 0.08);
+            --text-primary: #f3f4f6;
+            --text-secondary: #9ca3af;
+            --accent-blue: #3b82f6;
+            --accent-cyan: #06b6d4;
+            --anomaly-high: #ef4444;
+            --anomaly-med: #f59e0b;
+            --anomaly-low: #10b981;
+            --font-outfit: 'Outfit', sans-serif;
+            --font-inter: 'Inter', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(59, 130, 246, 0.15) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(6, 182, 212, 0.12) 0px, transparent 50%);
+            background-attachment: fixed;
+            font-family: var(--font-inter);
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: 2rem;
+            line-height: 1.5;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* Header Layout */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--card-border);
+        }
+
+        .logo-section h1 {
+            font-family: var(--font-outfit);
+            font-weight: 800;
+            font-size: 2.25rem;
+            background: linear-gradient(135deg, #60a5fa 0%, #22d3ee 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.05em;
+        }
+
+        .logo-section p {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-top: 0.25rem;
+            font-weight: 300;
+        }
+
+        .refresh-indicator {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            background: rgba(255, 255, 255, 0.05);
+            padding: 0.5rem 1rem;
+            border-radius: 9999px;
+            border: 1px solid var(--card-border);
+        }
+
+        .refresh-dot {
+            width: 8px;
+            height: 8px;
+            background-color: var(--accent-cyan);
+            border-radius: 50%;
+            box-shadow: 0 0 8px var(--accent-cyan);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(0.95); opacity: 0.5; }
+            50% { transform: scale(1.1); opacity: 1; }
+            100% { transform: scale(0.95); opacity: 0.5; }
+        }
+
+        /* Stats Cards */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2.5rem;
+        }
+
+        .stat-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--card-border);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.25);
+            border-color: rgba(255, 255, 255, 0.15);
+        }
+
+        .stat-info h3 {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-value {
+            font-family: var(--font-outfit);
+            font-size: 2rem;
+            font-weight: 700;
+        }
+
+        /* Model Status Badges */
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            font-size: 0.9rem;
+            font-weight: 600;
+            padding: 0.25rem 0.75rem;
+            border-radius: 0.5rem;
+        }
+
+        .status-badge.trained {
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--anomaly-low);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+
+        .status-badge.not-trained {
+            background: rgba(239, 68, 68, 0.15);
+            color: var(--anomaly-high);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+
+        /* Control Panel */
+        .controls-panel {
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--card-border);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1.5rem;
+        }
+
+        .filter-form {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 1.5rem;
+            flex-grow: 1;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+        }
+
+        .input-group label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-secondary);
+            font-weight: 600;
+        }
+
+        .range-slider-container {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .range-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 150px;
+            height: 6px;
+            border-radius: 3px;
+            background: rgba(255, 255, 255, 0.1);
+            outline: none;
+        }
+
+        .range-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: var(--accent-cyan);
+            cursor: pointer;
+            box-shadow: 0 0 6px var(--accent-cyan);
+            transition: transform 0.1s;
+        }
+
+        .range-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.25);
+        }
+
+        .slider-value {
+            font-family: var(--font-mono);
+            font-size: 0.9rem;
+            color: var(--accent-cyan);
+            min-width: 2.5rem;
+        }
+
+        .text-input {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--card-border);
+            border-radius: 0.5rem;
+            padding: 0.4rem 0.75rem;
+            color: var(--text-primary);
+            font-family: var(--font-mono);
+            font-size: 0.9rem;
+            width: 80px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .text-input:focus {
+            border-color: var(--accent-blue);
+        }
+
+        /* Buttons */
+        .btn {
+            font-family: var(--font-outfit);
+            font-weight: 600;
+            padding: 0.5rem 1.25rem;
+            border-radius: 0.5rem;
+            border: none;
+            cursor: pointer;
+            transition: transform 0.1s, filter 0.2s;
+            outline: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn:active {
+            transform: scale(0.97);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-blue) 0%, #1e40af 100%);
+            color: white;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.25);
+        }
+
+        .btn-primary:hover {
+            filter: brightness(1.1);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, var(--anomaly-high) 0%, #991b1b 100%);
+            color: white;
+            box-shadow: 0 4px 12px rgba(239, 68, 68, 0.25);
+        }
+
+        .btn-danger:hover {
+            filter: brightness(1.1);
+        }
+
+        /* Alert Table */
+        .table-container {
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--card-border);
+            border-radius: 1rem;
+            overflow: hidden;
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.3);
+            margin-bottom: 2rem;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        th {
+            background: rgba(255, 255, 255, 0.02);
+            font-family: var(--font-outfit);
+            font-weight: 600;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-secondary);
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid var(--card-border);
+        }
+
+        td {
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+            font-size: 0.9rem;
+            vertical-align: middle;
+        }
+
+        tr.table-row {
+            cursor: pointer;
+            transition: background-color 0.15s;
+        }
+
+        tr.table-row:hover {
+            background-color: rgba(255, 255, 255, 0.02);
+        }
+
+        /* Score Badge */
+        .score-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-family: var(--font-mono);
+            font-weight: 700;
+            padding: 0.35rem 0.65rem;
+            border-radius: 0.375rem;
+            min-width: 4rem;
+            text-align: center;
+        }
+
+        .score-badge.high {
+            background: rgba(239, 68, 68, 0.12);
+            color: var(--anomaly-high);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            box-shadow: 0 0 10px rgba(239, 68, 68, 0.1);
+        }
+
+        .score-badge.med {
+            background: rgba(245, 158, 11, 0.12);
+            color: var(--anomaly-med);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+        }
+
+        .score-badge.low {
+            background: rgba(16, 185, 129, 0.12);
+            color: var(--anomaly-low);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+
+        /* HTTP Badges */
+        .method-badge {
+            font-family: var(--font-outfit);
+            font-weight: 700;
+            font-size: 0.75rem;
+            padding: 0.2rem 0.5rem;
+            border-radius: 0.25rem;
+            text-transform: uppercase;
+        }
+
+        .method-badge.get { background: rgba(59, 130, 246, 0.12); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.3); }
+        .method-badge.post { background: rgba(16, 185, 129, 0.12); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
+        .method-badge.put { background: rgba(245, 158, 11, 0.12); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3); }
+        .method-badge.delete { background: rgba(239, 68, 68, 0.12); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3); }
+        .method-badge.other { background: rgba(156, 163, 175, 0.12); color: #d1d5db; border: 1px solid rgba(156, 163, 175, 0.3); }
+
+        .path-text {
+            font-family: var(--font-mono);
+            color: #22d3ee;
+            font-size: 0.85rem;
+        }
+
+        .ip-text {
+            font-family: var(--font-mono);
+            font-weight: 500;
+        }
+
+        .time-text {
+            color: var(--text-secondary);
+            font-size: 0.8rem;
+        }
+
+        .status-text {
+            font-family: var(--font-mono);
+            font-weight: 600;
+        }
+
+        .status-text.high-err {
+            color: var(--anomaly-high);
+        }
+
+        .status-text.med-err {
+            color: var(--anomaly-med);
+        }
+
+        .status-text.no-err {
+            color: var(--anomaly-low);
+        }
+
+        /* Top Features */
+        .features-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.35rem;
+        }
+
+        .feature-tag {
+            font-family: var(--font-inter);
+            font-size: 0.75rem;
+            font-weight: 500;
+            padding: 0.15rem 0.45rem;
+            border-radius: 0.25rem;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--card-border);
+            color: var(--text-secondary);
+        }
+
+        .feature-tag.highlighted {
+            background: rgba(6, 182, 212, 0.1);
+            border-color: rgba(6, 182, 212, 0.3);
+            color: var(--accent-cyan);
+        }
+
+        /* Empty State */
+        .empty-state {
+            padding: 4rem 2rem;
+            text-align: center;
+        }
+
+        .empty-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            color: var(--text-secondary);
+            opacity: 0.4;
+        }
+
+        .empty-state h4 {
+            font-family: var(--font-outfit);
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+
+        .empty-state p {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        /* Collapsible Row Details */
+        .detail-row {
+            background: rgba(0, 0, 0, 0.2);
+            display: none;
+        }
+
+        .detail-container {
+            padding: 1.5rem;
+            border-left: 3px solid var(--accent-cyan);
+        }
+
+        .detail-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .detail-section h5 {
+            font-family: var(--font-outfit);
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+        }
+
+        .raw-line-box {
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+            background: #05070c;
+            border: 1px solid var(--card-border);
+            padding: 0.75rem;
+            border-radius: 0.5rem;
+            color: #34d399;
+            overflow-x: auto;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.5rem;
+        }
+
+        .metric-item {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--card-border);
+            padding: 0.4rem 0.6rem;
+            border-radius: 0.35rem;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .metric-label {
+            font-size: 0.65rem;
+            color: var(--text-secondary);
+        }
+
+        .metric-value {
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 0.8rem;
+            margin-top: 2rem;
+            font-weight: 300;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Dashboard Header -->
+        <header>
+            <div class="logo-section">
+                <h1>LogAno</h1>
+                <p>AI-Powered Log Anomaly Detection System</p>
+            </div>
+            <div class="refresh-indicator">
+                <span class="refresh-dot"></span>
+                <span>Auto-refreshing in 30s</span>
+            </div>
+        </header>
+
+        <!-- Stats Counter Cards -->
+        <div class="stats-grid">
+            <div class="stat-card" id="status-card">
+                <div class="stat-info">
+                    <h3>Model Status</h3>
+                    <div style="margin-top: 0.25rem;">
+                        {% if model_trained %}
+                        <span class="status-badge trained">● TRAINED</span>
+                        {% else %}
+                        <span class="status-badge not-trained">● UNTRAINED</span>
+                        {% endif %}
+                    </div>
+                </div>
+                <div style="text-align: right;">
+                    <p style="font-size: 0.75rem; color: var(--text-secondary);">Baseline Samples</p>
+                    <p class="stat-value" style="font-size: 1.5rem; line-height: 1.2;">{{ n_samples }}</p>
+                </div>
+            </div>
+
+            <div class="stat-card" id="alerts-count-card">
+                <div class="stat-info">
+                    <h3>Total Flagged Alerts</h3>
+                    <p class="stat-value" style="color: var(--anomaly-high);">{{ total_alerts }}</p>
+                </div>
+                <div style="font-size: 2.25rem; opacity: 0.15;">🚨</div>
+            </div>
+
+            <div class="stat-card" id="settings-card">
+                <div class="stat-info">
+                    <h3>Detection Threshold</h3>
+                    <p class="stat-value" style="color: var(--accent-cyan);">{{ anomaly_threshold }}</p>
+                </div>
+                <div style="text-align: right;">
+                    <p style="font-size: 0.75rem; color: var(--text-secondary);">Last Retrained</p>
+                    <p style="font-size: 0.8rem; font-family: var(--font-mono); color: var(--text-primary); margin-top: 0.25rem;">{{ trained_at.split('T')[0] if model_trained else 'Never' }}</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Controls Filter Panel -->
+        <div class="controls-panel">
+            <form action="/dashboard" method="GET" class="filter-form">
+                <div class="input-group">
+                    <label for="min_score">Minimum Anomaly Score</label>
+                    <div class="range-slider-container">
+                        <input type="range" id="min_score" name="min_score" min="0.0" max="1.0" step="0.05" value="{{ min_score }}" class="range-slider" oninput="updateSliderValue(this.value)" onchange="this.form.submit()">
+                        <span class="slider-value" id="min_score_val">{{ "%.2f"|format(min_score) }}</span>
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label for="limit">Alert limit</label>
+                    <input type="number" id="limit" name="limit" min="1" max="500" value="{{ limit }}" class="text-input" onchange="this.form.submit()">
+                </div>
+
+                <button type="submit" class="btn btn-primary" id="apply-filters-btn">
+                    <span>Apply Filters</span>
+                </button>
+            </form>
+
+            <form action="/dashboard/clear" method="POST" onsubmit="return confirm('Are you sure you want to clear all recorded alerts?');">
+                <button type="submit" class="btn btn-danger" id="clear-alerts-btn">
+                    <span>Clear Alerts</span>
+                </button>
+            </form>
+        </div>
+
+        <!-- Anomalies Table Container -->
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 15%;">Timestamp</th>
+                        <th style="width: 12%;">Client IP</th>
+                        <th style="width: 8%;">Method</th>
+                        <th style="width: 25%;">Request Path</th>
+                        <th style="width: 8%;">Status</th>
+                        <th style="width: 12%;">Anomaly Score</th>
+                        <th style="width: 20%;">Highest Deviations</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for alert in alerts %}
+                    <tr class="table-row" onclick="toggleDetails('details-{{ loop.index }}')">
+                        <td>
+                            <span class="time-text">{{ alert.timestamp }}</span>
+                        </td>
+                        <td>
+                            <span class="ip-text">{{ alert.remote_addr }}</span>
+                        </td>
+                        <td>
+                            {% set m = alert.method|lower %}
+                            {% if m == 'get' or m == 'post' or m == 'put' or m == 'delete' %}
+                            <span class="method-badge {{ m }}">{{ alert.method }}</span>
+                            {% else %}
+                            <span class="method-badge other">{{ alert.method }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="path-text" title="{{ alert.path }}">{{ alert.path }}</span>
+                        </td>
+                        <td>
+                            <span class="status-text {% if alert.status_code >= 500 %}high-err{% elif alert.status_code >= 400 %}med-err{% else %}no-err{% endif %}">
+                                {{ alert.status_code }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if alert.anomaly_score >= 0.7 %}
+                            <span class="score-badge high">{{ "%.3f"|format(alert.anomaly_score) }}</span>
+                            {% elif alert.anomaly_score >= 0.5 %}
+                            <span class="score-badge med">{{ "%.3f"|format(alert.anomaly_score) }}</span>
+                            {% else %}
+                            <span class="score-badge low">{{ "%.3f"|format(alert.anomaly_score) }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="features-list">
+                                {% for feat in alert.top_features %}
+                                <span class="feature-tag {% if loop.first %}highlighted{% endif %}">{{ feat }}</span>
+                                {% endfor %}
+                            </div>
+                        </td>
+                    </tr>
+                    <!-- Expandable Detail Row -->
+                    <tr class="detail-row" id="details-{{ loop.index }}">
+                        <td colspan="7">
+                            <div class="detail-container">
+                                <div class="detail-grid">
+                                    <div class="detail-section">
+                                        <h5>Raw Log Entry</h5>
+                                        <div class="raw-line-box">{{ alert.raw_line }}</div>
+                                    </div>
+                                    <div class="detail-section">
+                                        <h5>Feature Values</h5>
+                                        <div class="metrics-grid">
+                                            {% for name, val in alert.features.items() %}
+                                            <div class="metric-item">
+                                                <span class="metric-label" title="{{ name }}">{{ name }}</span>
+                                                <span class="metric-value">{{ "%.2f"|format(val) if val is float else val }}</span>
+                                            </div>
+                                            {% endfor %}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="7">
+                            <div class="empty-state">
+                                <div class="empty-icon">📂</div>
+                                <h4>No Anomalies Found</h4>
+                                <p>There are no recorded alerts matching the minimum score threshold of {{ "%.2f"|format(min_score) }}.</p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <footer>
+            <p>LogAno Anomaly Detector System &copy; 2026. Made with FastAPI and scikit-learn.</p>
+        </footer>
+    </div>
+
+    <script>
+        function updateSliderValue(val) {
+            document.getElementById('min_score_val').innerText = parseFloat(val).toFixed(2);
+        }
+
+        function toggleDetails(id) {
+            const row = document.getElementById(id);
+            if (row.style.display === 'table-row') {
+                row.style.display = 'none';
+            } else {
+                row.style.display = 'table-row';
+            }
+        }
+    </script>
+</body>
+</html>
